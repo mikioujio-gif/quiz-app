@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>宝塚クイズ</title>
+<style>
+  :root{
+    --rose-white:#ffffff;
+    --rose-white-shade:#e8e4de;
+    --rose-pink:#f4a6c1;
+    --rose-pink-dark:#e07ca3;
+    --rose-yellow:#f6d15a;
+    --rose-yellow-dark:#e3b823;
+    --rose-purple:#b18ad6;
+    --rose-purple-dark:#8a5cc0;
+    --rose-purple-light:#f1e6fb;
+    --leaf:#6fa869;
+    --leaf-dark:#4d7f49;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background: #ffffff;
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Georgia", serif;
+    color: #3a2e2e;
+  }
+
+  .stage {
+    position: relative;
+    min-height: 100vh;
+    overflow: hidden;
+    padding: 40px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .rose-field {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .rose {
+    position: absolute;
+    width: 70px;
+    height: 70px;
+    opacity: 0.92;
+    filter: drop-shadow(0 2px 3px rgba(0,0,0,0.08));
+  }
+
+  .card {
+    position: relative;
+    z-index: 1;
+    background: #ffffff;
+    border-radius: 18px;
+    box-shadow: 0 10px 40px rgba(120, 90, 100, 0.18);
+    max-width: 620px;
+    width: 100%;
+    padding: 36px 40px 30px;
+    border: 1px solid #f0e6ea;
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 1.6rem;
+    letter-spacing: 0.12em;
+    margin: 0 0 4px;
+    color: #7a3b5c;
+  }
+
+  .subtitle {
+    text-align: center;
+    font-size: 0.85rem;
+    color: #a98a95;
+    margin-bottom: 24px;
+    letter-spacing: 0.08em;
+  }
+
+  .progress-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+    font-size: 0.9rem;
+    color: #8a6070;
+  }
+
+  .progress-bar {
+    flex: 1;
+    height: 6px;
+    background: #f3e6ea;
+    border-radius: 4px;
+    margin: 0 12px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--rose-pink), var(--rose-purple));
+    width: 0%;
+    transition: width 0.4s ease;
+  }
+
+  .question {
+    font-size: 1.15rem;
+    line-height: 1.6;
+    margin-bottom: 22px;
+    color: #4a2f38;
+    min-height: 3.2em;
+  }
+
+  .choices {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .choice-btn {
+    text-align: left;
+    padding: 14px 18px;
+    border-radius: 12px;
+    border: 1.5px solid var(--rose-purple);
+    background: var(--rose-purple-light);
+    font-size: 1rem;
+    font-family: inherit;
+    color: #4a2f38;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease, color 0.15s ease;
+  }
+  .choice-btn:hover:not(:disabled) {
+    background: var(--rose-purple);
+    border-color: var(--rose-purple-dark);
+    color: #ffffff;
+    transform: translateY(-1px);
+  }
+  .choice-btn:disabled {
+    cursor: default;
+  }
+  .choice-btn.correct {
+    background: #eaf6ec;
+    border-color: #6fa869;
+    color: #2f5c30;
+    font-weight: bold;
+  }
+  .choice-btn.wrong {
+    background: #fbeaea;
+    border-color: #d97575;
+    color: #7a2b2b;
+    font-weight: bold;
+  }
+
+  .feedback {
+    margin-top: 16px;
+    min-height: 1.4em;
+    font-size: 0.98rem;
+    font-weight: bold;
+  }
+  .feedback.correct-text { color: #3d7a3f; }
+  .feedback.wrong-text { color: #9c3a3a; }
+
+  .next-btn {
+    margin-top: 20px;
+    display: block;
+    margin-left: auto;
+    padding: 10px 26px;
+    border-radius: 20px;
+    border: none;
+    background: linear-gradient(90deg, var(--rose-purple), var(--rose-purple-dark));
+    color: white;
+    font-size: 0.95rem;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  .next-btn.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .result-screen {
+    text-align: center;
+  }
+  .result-score {
+    font-size: 3rem;
+    color: #7a3b5c;
+    margin: 10px 0 6px;
+  }
+  .result-badge {
+    display: inline-block;
+    margin: 6px 0 14px;
+    padding: 8px 22px;
+    border-radius: 20px;
+    background: linear-gradient(90deg, var(--rose-purple), var(--rose-purple-dark));
+    color: #ffffff;
+    font-size: 1rem;
+    letter-spacing: 0.08em;
+    font-weight: bold;
+  }
+  .result-comment {
+    font-size: 1rem;
+    color: #6a4a55;
+    margin-bottom: 24px;
+    line-height: 1.7;
+  }
+  .restart-btn {
+    padding: 12px 30px;
+    border-radius: 24px;
+    border: none;
+    background: linear-gradient(90deg, var(--rose-purple), var(--rose-purple-dark));
+    color: white;
+    font-size: 1rem;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+  }
+
+  .hidden { display: none !important; }
+
+  @media (max-width: 480px) {
+    .card { padding: 26px 20px 24px; }
+    h1 { font-size: 1.3rem; }
+    .rose { width: 46px; height: 46px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="rose-field" id="roseField"></div>
+
+<div class="stage">
+  <div class="card">
+    <h1>宝塚歌劇 検定クイズ</h1>
+    <div class="subtitle">全5問 ― ファン上級者向け</div>
+
+    <div id="quizScreen">
+      <div class="progress-row">
+        <span id="qIndexLabel">問題 1 / 5</span>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <span id="scoreLabel">正解 0</span>
+      </div>
+
+      <div class="question" id="questionText"></div>
+      <div class="choices" id="choicesArea"></div>
+      <div class="feedback" id="feedbackText"></div>
+      <button class="next-btn" id="nextBtn">次の問題へ</button>
+    </div>
+
+    <div id="resultScreen" class="result-screen hidden">
+      <h1>結果発表</h1>
+      <div class="result-score" id="finalScore">0 / 5</div>
+      <div class="result-badge" id="resultBadge"></div>
+      <div class="result-comment" id="resultComment"></div>
+      <button class="restart-btn" id="restartBtn">もう一度挑戦する</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {
+    q: "宝塚歌劇団を創設した人物は誰でしょう?",
+    choices: ["小林一三", "松下幸之助", "五代友厚", "渋沢栄一"],
+    answer: 0,
+    note: "阪急電鉄の創業者でもある小林一三が1913年に創設しました。"
+  },
+  {
+    q: "宝塚歌劇団の「花・月・雪・星・宙」5組のうち、最も新しく創設された組はどれでしょう?",
+    choices: ["星組", "宙組", "雪組", "月組"],
+    answer: 1,
+    note: "宙組は1998年創設で、5組の中で最も新しい組です。"
+  },
+  {
+    q: "宝塚歌劇団の校訓として知られる言葉はどれでしょう?",
+    choices: ["清く正しく美しく", "質実剛健", "誠実一路", "誠心誠意"],
+    answer: 0,
+    note: "「清く正しく美しく」は宝塚音楽学校・歌劇団に伝わる有名な校訓です。"
+  },
+  {
+    q: "宝塚の代表作「ベルサイユのばら」が初演されたのは西暦何年でしょう?",
+    choices: ["1980年", "1967年", "1974年", "1985年"],
+    answer: 2,
+    note: "1974年に初演され、宝塚の代名詞ともいえる大ヒット作となりました。"
+  },
+  {
+    q: "特定の組に所属せず、実力者が選抜されて所属する特別な区分を何と呼ぶでしょう?",
+    choices: ["別科", "専科", "特科", "研究科"],
+    answer: 1,
+    note: "「専科」は各組を横断してベテラン実力者が所属する特別な区分です。"
+  }
+];
+
+let current = 0;
+let score = 0;
+let answered = false;
+
+const questionText = document.getElementById('questionText');
+const choicesArea = document.getElementById('choicesArea');
+const feedbackText = document.getElementById('feedbackText');
+const nextBtn = document.getElementById('nextBtn');
+const qIndexLabel = document.getElementById('qIndexLabel');
+const scoreLabel = document.getElementById('scoreLabel');
+const progressFill = document.getElementById('progressFill');
+const quizScreen = document.getElementById('quizScreen');
+const resultScreen = document.getElementById('resultScreen');
+const finalScore = document.getElementById('finalScore');
+const resultBadge = document.getElementById('resultBadge');
+const resultComment = document.getElementById('resultComment');
+const restartBtn = document.getElementById('restartBtn');
+
+function renderQuestion() {
+  answered = false;
+  const item = questions[current];
+  questionText.textContent = `Q${current + 1}. ${item.q}`;
+  qIndexLabel.textContent = `問題 ${current + 1} / ${questions.length}`;
+  scoreLabel.textContent = `正解 ${score}`;
+  progressFill.style.width = `${(current / questions.length) * 100}%`;
+  feedbackText.textContent = '';
+  feedbackText.className = 'feedback';
+  nextBtn.classList.remove('show');
+
+  choicesArea.innerHTML = '';
+  item.choices.forEach((choice, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.textContent = choice;
+    btn.addEventListener('click', () => selectChoice(idx, btn));
+    choicesArea.appendChild(btn);
+  });
+}
+
+function selectChoice(idx, btn) {
+  if (answered) return;
+  answered = true;
+  const item = questions[current];
+  const allBtns = choicesArea.querySelectorAll('.choice-btn');
+  allBtns.forEach(b => b.disabled = true);
+
+  if (idx === item.answer) {
+    btn.classList.add('correct');
+    feedbackText.textContent = `正解！ ${item.note}`;
+    feedbackText.classList.add('correct-text');
+    score++;
+  } else {
+    btn.classList.add('wrong');
+    allBtns[item.answer].classList.add('correct');
+    feedbackText.textContent = `不正解… ${item.note}`;
+    feedbackText.classList.add('wrong-text');
+  }
+
+  scoreLabel.textContent = `正解 ${score}`;
+  nextBtn.classList.add('show');
+}
+
+nextBtn.addEventListener('click', () => {
+  current++;
+  if (current < questions.length) {
+    renderQuestion();
+  } else {
+    showResult();
+  }
+});
+
+function showResult() {
+  progressFill.style.width = '100%';
+  quizScreen.classList.add('hidden');
+  resultScreen.classList.remove('hidden');
+  finalScore.textContent = `${score} / ${questions.length}`;
+
+  let badge, comment;
+  if (score === questions.length) {
+    badge = "称号：宝塚グランド殿堂入り";
+    comment = "満点です！あなたは正真正銘の宝塚通ですね。";
+  } else if (score >= 3) {
+    badge = "称号：ロイヤルファン";
+    comment = "なかなかの実力です。もう少しで宝塚マスター！";
+  } else {
+    badge = "称号：見習い葉組さん";
+    comment = "宝塚の世界はまだまだ奥深い…ぜひ調べて再挑戦してみてください。";
+  }
+  resultBadge.textContent = badge;
+  resultComment.textContent = comment;
+}
+
+restartBtn.addEventListener('click', () => {
+  current = 0;
+  score = 0;
+  resultScreen.classList.add('hidden');
+  quizScreen.classList.remove('hidden');
+  renderQuestion();
+});
+
+renderQuestion();
+
+// ---- decorative roses ----
+function roseSVG(petalColor, petalDark, leafColor, leafDark) {
+  return `
+  <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <g>
+      <path d="M50 60 C 40 80, 30 85, 25 95" stroke="${leafDark}" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <ellipse cx="30" cy="80" rx="10" ry="6" fill="${leafColor}" transform="rotate(-30 30 80)"/>
+      <ellipse cx="66" cy="78" rx="10" ry="6" fill="${leafColor}" transform="rotate(35 66 78)"/>
+      <circle cx="50" cy="45" r="22" fill="${petalDark}"/>
+      <circle cx="50" cy="45" r="17" fill="${petalColor}"/>
+      <path d="M50 45 m-13,0 a13,13 0 1,1 26,0 a13,13 0 1,1 -26,0" fill="${petalDark}" opacity="0.35"/>
+      <circle cx="50" cy="45" r="10" fill="${petalColor}"/>
+      <circle cx="50" cy="45" r="5.5" fill="${petalDark}" opacity="0.55"/>
+    </g>
+  </svg>`;
+}
+
+const roseColorSets = [
+  ['#ffffff', '#e0dcd5', 'var(--leaf)', 'var(--leaf-dark)'],
+  ['var(--rose-pink)', 'var(--rose-pink-dark)', 'var(--leaf)', 'var(--leaf-dark)'],
+  ['var(--rose-yellow)', 'var(--rose-yellow-dark)', 'var(--leaf)', 'var(--leaf-dark)'],
+  ['var(--rose-purple)', 'var(--rose-purple-dark)', 'var(--leaf)', 'var(--leaf-dark)']
+];
+
+const rosePositions = [
+  { top: '2%', left: '3%', size: 60, rot: -15 },
+  { top: '1%', left: '20%', size: 46, rot: 10 },
+  { top: '4%', left: '45%', size: 50, rot: -8 },
+  { top: '2%', left: '70%', size: 58, rot: 18 },
+  { top: '3%', left: '90%', size: 48, rot: -20 },
+
+  { top: '20%', left: '1%', size: 56, rot: 25 },
+  { top: '45%', left: '2%', size: 50, rot: -10 },
+  { top: '70%', left: '1%', size: 58, rot: 15 },
+  { top: '90%', left: '4%', size: 48, rot: -18 },
+
+  { top: '18%', left: '95%', size: 54, rot: -22 },
+  { top: '42%', left: '96%', size: 46, rot: 12 },
+  { top: '66%', left: '94%', size: 60, rot: -14 },
+  { top: '88%', left: '92%', size: 50, rot: 20 },
+
+  { top: '95%', left: '10%', size: 52, rot: -10 },
+  { top: '97%', left: '32%', size: 46, rot: 16 },
+  { top: '94%', left: '55%', size: 58, rot: -20 },
+  { top: '96%', left: '78%', size: 48, rot: 8 }
+];
+
+const roseField = document.getElementById('roseField');
+rosePositions.forEach((pos, i) => {
+  const colors = roseColorSets[i % roseColorSets.length];
+  const div = document.createElement('div');
+  div.className = 'rose';
+  div.style.top = pos.top;
+  div.style.left = pos.left;
+  div.style.width = pos.size + 'px';
+  div.style.height = pos.size + 'px';
+  div.style.transform = `rotate(${pos.rot}deg)`;
+  div.innerHTML = roseSVG(...colors);
+  roseField.appendChild(div);
+});
+</script>
+
+</body>
+</html>
